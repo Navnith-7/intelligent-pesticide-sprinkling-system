@@ -599,9 +599,9 @@ def render_telemetry_html(
             <div class="t-sub">{dur_sub}</div>
         </div>
         <div class="t-card">
-            <div class="t-label">Chemical Saved</div>
+            <div class="t-label">Healthy Frame Ratio</div>
             <div class="t-value">{sm.chemical_saved_pct:.1f}%</div>
-            <div class="t-sub">Dispensed: {sm.total_ml_dispensed:.1f} mL</div>
+            <div class="t-sub">Est. water: {sm.total_ml_dispensed:.1f} mL</div>
         </div>
     </div>
     """
@@ -658,13 +658,11 @@ def render_prescription_html(
             <div class="kv-grid">
                 <div class="kv-k">Pathogen</div>
                 <div class="kv-v">{html.escape(rec['pathogen'])}</div>
-                <div class="kv-k">Treatment ({html.escape(rec['group'])})</div>
+                <div class="kv-k">Simulated lookup ({html.escape(rec['group'])})</div>
                 <div class="kv-v"><strong>{html.escape(rec['pesticide'])}</strong></div>
                 <div class="kv-k">Active Ingredient</div>
                 <div class="kv-v">{html.escape(rec['active_ingredient'])}</div>
-                <div class="kv-k">Mixing Dosage</div>
-                <div class="kv-v mono">{html.escape(rec['dosage'])}</div>
-                <div class="kv-k">Pulse / Volume</div>
+                <div class="kv-k">Pulse / Est. Water</div>
                 <div class="kv-v mono">{pulse_to_use:.1f}s (~{vol_to_use:.1f} mL) · {sev['severity_pct']}% {html.escape(sev['severity_grade'])}</div>
                 <div class="kv-k">Leaf Cap Guard</div>
                 <div class="kv-v">{cap_text}</div>
@@ -780,7 +778,7 @@ def main():
             st.rerun()
 
     tab_live, tab_upload, tab_bench, tab_formulary = st.tabs(
-        ["Live Control", "Image Diagnostics", "Model Benchmarks", "Pesticide Formulary"]
+        ["Live Control", "Image Diagnostics", "Model Benchmarks", "Simulated Treatment Lookup"]
     )
 
     log_col_config = {
@@ -788,8 +786,7 @@ def main():
         "Disease": st.column_config.TextColumn("Disease", width="medium"),
         "Conf.": st.column_config.TextColumn("Conf.", width="small"),
         "Severity": st.column_config.TextColumn("Severity", width="small"),
-        "Pesticide": st.column_config.TextColumn("Pesticide", width="large"),
-        "Dosage": st.column_config.TextColumn("Dosage", width="small"),
+        "Pesticide": st.column_config.TextColumn("Simulated Entry", width="large"),
         "Pulse": st.column_config.TextColumn("Pulse", width="small"),
         "Cap": st.column_config.TextColumn("Cap", width="small"),
         "Mode": st.column_config.TextColumn("Mode", width="small"),
@@ -819,7 +816,7 @@ def main():
 
         st.caption(
             "Note: the lesion-severity overlay is an unvalidated HSV colour-threshold heuristic, and "
-            "the displayed volume uses an assumed, uncalibrated 12.0 mL/s flow rate."
+            "the displayed volume uses an assumed, uncalibrated 12.0 mL/s flow rate. Water only; dry-run volume is simulated. Healthy frame ratio is not measured chemical savings."
         )
         error_banner = st.empty()
         telemetry_placeholder = st.empty()
@@ -829,7 +826,7 @@ def main():
             st.markdown('<div class="section-label">Live V4 Camera Feed</div>', unsafe_allow_html=True)
             frame_placeholder = st.empty()
         with info_col:
-            st.markdown('<div class="section-label">ROI Input &amp; Lesion Segmentation</div>', unsafe_allow_html=True)
+            st.markdown('<div class="section-label">ROI Input &amp; Heuristic Lesion Mask</div>', unsafe_allow_html=True)
             roi_pair_placeholder = st.empty()
             prescription_placeholder = st.empty()
 
@@ -908,7 +905,7 @@ def main():
                             if sm.state == "SPRAYING":
                                 hud_lines = [
                                     (f"SPRAYING ACTIVE: {sm.trigger_label}  ({rem:.2f}s / {sm.active_pulse_sec:.1f}s)", v4.RED),
-                                    (f"Pesticide: {sm.last_pesticide}", v4.WHITE),
+                                    (f"Simulated entry: {sm.last_pesticide}", v4.WHITE),
                                     (f"Leaf Sprays: {sm.leaf_spray_count}/{sm.max_sprays_per_leaf} | {pump.status_text}", v4.RED),
                                 ]
                             elif sm.state == "COOLDOWN":
@@ -1017,7 +1014,6 @@ def main():
                                         "Conf.": f"{diseased_prob * 100:.1f}%",
                                         "Severity": f"{sev['severity_pct']}% ({sev['severity_grade'].split()[0]})",
                                         "Pesticide": rec["pesticide"],
-                                        "Dosage": rec["dosage"],
                                         "Pulse": f"{sm.active_pulse_sec:.1f}s",
                                         "Cap": f"{sm.leaf_spray_count}/{sm.max_sprays_per_leaf}",
                                         "Mode": pump.status_text,
@@ -1189,7 +1185,7 @@ def main():
             )
             i3.image(
                 encode_jpeg(lesion_overlay, 90),
-                caption=f"3. Lesion Segmentation ({sev['severity_pct']}% — {sev['severity_grade']})",
+                caption=f"3. Heuristic Lesion Mask ({sev['severity_pct']}% — {sev['severity_grade']})",
                 width="stretch",
             )
 
@@ -1301,7 +1297,7 @@ def main():
     # TAB 4: PESTICIDE FORMULARY
     # =========================================================================
     with tab_formulary:
-        st.markdown('<div class="section-label">38-Class Crop Pathology &amp; Chemical Formulary</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-label">38-Class Crop Pathology &amp; Simulated Lookup</div>', unsafe_allow_html=True)
         st.caption(
             "Simulated lookup table for prototype demonstration - not validated agronomic advice; "
             "no external sources are cited. [TODO: add agronomic sources for dosages]. "
@@ -1314,9 +1310,8 @@ def main():
                 "Condition": d["disease"],
                 "Category": d["group"],
                 "Pathogen": d["pathogen"],
-                "Recommended Pesticide": d["pesticide"],
+                "Simulated Entry": d["pesticide"],
                 "Active Ingredient": d["active_ingredient"],
-                "Dosage": d["dosage"],
                 "Notes": d["notes"],
             }
             for d in PESTICIDE_DB.values()
