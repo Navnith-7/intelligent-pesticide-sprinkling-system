@@ -60,7 +60,18 @@ pip install -r requirements.txt
 streamlit run src/inference/streamlit_app.py
 ```
 
-The console defaults to dry-run mode. Camera access and the model checkpoint are required. For GPU-specific PyTorch installation, dataset preparation, training, benchmarks and hardware configuration, see [the technical documentation](docs/EXPERIMENTS.md).
+The console defaults to dry-run mode. A camera is required only for Live Control; Image Diagnostics works with a local image and the model checkpoint, without Arduino or camera hardware. For GPU-specific PyTorch installation, dataset preparation, training, benchmarks and hardware configuration, see [the technical documentation](docs/EXPERIMENTS.md).
+
+## Try the model without hardware
+
+1. Follow the setup above and download the V5 checkpoint.
+2. Start Streamlit and keep **Dry-Run Simulation** enabled. Do not start the live stream.
+3. Open **Image Diagnostics** and upload a JPG, PNG or BMP leaf photograph (or an example from `reports/figures/robustness_previews/original.jpg`).
+4. Inspect the predicted class, top-5 softmax scores and image preprocessing. The offline view does not actuate the pump.
+
+This is a laboratory-model demonstration, not a validated field diagnosis. Softmax confidence is not calibrated probability of correctness.
+
+See [environment reproduction notes](docs/ENVIRONMENT.md) for the reported benchmark environment and instructions to capture a local dependency snapshot.
 
 ## Limitations and next steps
 
